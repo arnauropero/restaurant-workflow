@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Restaurant Workflow AI — Project Documentation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; color: #1a1a1a; background: #fff; padding: 48px; max-width: 900px; margin: auto; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; color: #111; }
+  h2 { font-size: 20px; font-weight: 600; margin: 36px 0 12px; color: #111; border-bottom: 2px solid #e5e5e5; padding-bottom: 6px; }
+  h3 { font-size: 15px; font-weight: 600; margin: 24px 0 8px; color: #333; }
+  p { line-height: 1.7; margin-bottom: 12px; color: #333; }
+  ul, ol { padding-left: 20px; margin-bottom: 12px; }
+  li { line-height: 1.8; color: #333; }
+  pre { background: #f6f6f6; border: 1px solid #e0e0e0; border-radius: 6px; padding: 16px; font-family: 'Consolas', 'Courier New', monospace; font-size: 12.5px; overflow-x: auto; margin-bottom: 16px; white-space: pre-wrap; line-height: 1.6; }
+  code { font-family: 'Consolas', 'Courier New', monospace; font-size: 12.5px; background: #f0f0f0; padding: 1px 5px; border-radius: 3px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+  th { background: #f0f0f0; text-align: left; padding: 8px 12px; font-weight: 600; border: 1px solid #ddd; }
+  td { padding: 8px 12px; border: 1px solid #ddd; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+  .subtitle { color: #666; font-size: 14px; margin-bottom: 32px; }
+  .section-intro { color: #555; font-style: italic; margin-bottom: 16px; font-size: 13px; }
+  .tag { display: inline-block; background: #111; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 3px; margin-bottom: 8px; }
+  hr { border: none; border-top: 1px solid #e5e5e5; margin: 32px 0; }
+  @media print {
+    body { padding: 24px; }
+    pre { page-break-inside: avoid; }
+    h2 { page-break-before: auto; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Restaurant Workflow AI</h1>
+<p class="subtitle">Multi-tenant AI backend for restaurant WhatsApp automation — Full Project Documentation</p>
+
+<hr>
+
+<!-- SECTION 1: Architecture -->
+<h2>1. Architecture &amp; Folder Structure</h2>
+
+<p>AI-powered restaurant workflow backend built with FastAPI and the Claude API. Designed for WhatsApp integration via Twilio. Each restaurant is an independent tenant with its own system prompt, tool config, conversation history, and plan tier.</p>
+
+<pre>app/
+├── main.py                  # FastAPI app factory, lifespan, middleware registration
+├── config.py                # pydantic-settings — all env vars via get_settings()
+├── routes/
+│   ├── webhook.py           # POST /webhook — Twilio inbound (returns 200 immediately)
+│   └── admin.py             # POST /admin/restaurants, GET costs per restaurant
+├── llm/
+│   ├── client.py            # run_agentic_loop() — tool loop with iteration cap
+│   ├── prompts.py           # build_system_prompt(), SUMMARY_PROMPT
+│   └── tools.py             # Tool JSON schemas; get_tool_schemas(enabled) filters per tenant
+├── tools/
+│   ├── executor.py          # Dispatches Claude tool_use calls (match/case router)
+│   ├── menu.py
+│   ├── reservations.py
+│   └── orders.py
+├── db/
+│   ├── session.py           # Async SQLAlchemy engine, get_db() dependency
+│   ├── models.py            # Restaurant, Conversation, ProcessedMessage, CostRecord
+│   └── crud.py              # All DB operations — no raw SQL outside this file
+├── services/
+│   ├── conversation.py      # History windowing, rolling summarization
+│   └── twilio.py            # send_whatsapp_message() wrapper
+└── middleware/
+    ├── twilio_auth.py        # Validates X-Twilio-Signature (bypassed in development)
+    └── logging.py            # structlog with request_id and restaurant_id context</pre>
+
+<hr>
+
+<!-- SECTION 2: Why this scales -->
+<h2>2. Why This Architecture Scales to Multiple Restaurants</h2>
+
+<p>This architecture was designed for multi-tenancy from day one. Here's why each piece scales:</p>
+
+<table>
+  <tr><th>Concern</th><th>Solution</th></tr>
+  <tr><td><strong>Per-client isolation</strong></td><td>Conversation history keyed by <code>sender_number + restaurant_id</code>. No cross-tenant data leakage.</td></tr>
+  <tr><td><strong>One codebase, many menus</strong></td><td>Tool implementations accept <code>restaurant_id</code>. Data is config-driven, not code-driven.</td></tr>
+  <tr><td><strong>Single webhook endpoint</strong></td><td>Inbound Twilio <code>To</code> number maps to a Restaurant row. No separate deployments per client.</td></tr>
+  <tr><td><strong>Stateless app layer</strong></td><td>All state in DB — run multiple workers or pods behind a load balancer without sticky sessions.</td></tr>
+  <tr><td><strong>Per-restaurant AI persona</strong></td><td><code>Restaurant.system_prompt</code> and <code>tool_config</code> give each client a different Claude behavior.</td></tr>
+  <tr><td><strong>Cost attribution</strong></td><td><code>CostRecord</code> table tracks tokens per restaurant — foundation for per-client billing.</td></tr>
+</table>
+
+<p><strong>Main scaling risk:</strong> <code>Conversation.history</code> is a JSON column that grows per user. Mitigated with <code>MAX_HISTORY_TURNS</code> windowing and rolling summarization. At very high volume, move to a dedicated vector store or conversation service.</p>
+
+<hr>
+
+<!-- SECTION 3: Request Flow -->
+<h2>3. Request Flow — End to End</h2>
+
+<pre>WhatsApp user sends message
+  → Twilio receives it
+  → Twilio POSTs to your /webhook
+  → Middleware validates X-Twilio-Signature        ← security boundary
+  → Idempotency check: have we seen this MessageSid before?
+  → Resolve Restaurant by inbound phone number (To field)
+  → Return HTTP 200 immediately                    ← Twilio is happy, won't retry
+  → BackgroundTask picks up the real work...
+      → Load or create Conversation from DB
+      → Maybe summarize old history
+      → Call Claude (agentic loop)
+      → Persist updated history + cost record
+      → Send reply via Twilio API</pre>
+
+<p>The <strong>200-before-processing pattern</strong> is non-negotiable. Twilio drops the connection after ~15s. Claude calls can take longer. Without BackgroundTasks, you'd get Twilio retries → duplicate messages.</p>
+
+<hr>
+
+<!-- SECTION 4: Where the LLM is called -->
+<h2>4. Where the LLM is Called</h2>
+
+<h3>1. app/llm/client.py — run_agentic_loop()</h3>
+<p>The main conversation call. This is a <em>loop</em>, not a single call:</p>
+
+<pre>send messages to Claude
+  → if stop_reason == "tool_use":
+      execute the tool(s)
+      append tool_result to messages
+      call Claude again   ← repeat up to MAX_TOOL_ITERATIONS
+  → if stop_reason == "end_turn":
+      return the text</pre>
+
+<p>Claude decides when it's done. You keep feeding it results until it stops. The loop is capped at <code>MAX_TOOL_ITERATIONS</code> (default: 10) to prevent runaway calls.</p>
+
+<h3>2. app/services/conversation.py — maybe_summarize()</h3>
+<p>A secondary Claude call, triggered when <code>turn_count &gt;= SUMMARY_THRESHOLD_TURNS</code>. Compresses old history into a paragraph so the context window doesn't overflow over long conversations. One-shot call, no tools.</p>
+
+<hr>
+
+<!-- SECTION 5: How data moves -->
+<h2>5. How Data Moves</h2>
+
+<pre>Twilio Form POST
+  → parsed into: From, To, Body, MessageSid
+  → From  = customer WhatsApp number
+  → To    = restaurant's Twilio number
+  → To    → DB lookup → Restaurant row (persona, tools, plan)
+  → From + restaurant_id → Conversation row (history JSON)
+
+Conversation.history = list of Claude message dicts:
+  [
+    {"role": "user",      "content": "I want a table for 2"},
+    {"role": "assistant", "content": [{"type": "tool_use", ...}]},
+    {"role": "user",      "content": [{"type": "tool_result", ...}]},
+    {"role": "assistant", "content": "I've booked you for 8pm!"},
+  ]
+
+This exact list is sent to Claude each turn.
+After Claude replies → append to list → save back to DB.</pre>
+
+<p>Cost data flows separately: every <code>run_agentic_loop()</code> returns a <code>usage</code> dict (input/output/cache tokens) → written to <code>CostRecord</code> table, queryable per restaurant via <code>/admin/restaurants/{id}/costs</code>.</p>
+
+<hr>
+
+<!-- SECTION 6: What can break -->
+<h2>6. What Can Break</h2>
+
+<table>
+  <tr><th>Failure Point</th><th>What Happens</th><th>Mitigation</th></tr>
+  <tr>
+    <td><strong>Agentic loop runs forever</strong></td>
+    <td>Claude keeps calling tools if prompt or results are ambiguous. Infinite API calls, runaway cost.</td>
+    <td><code>MAX_TOOL_ITERATIONS</code> cap → graceful fallback message. Monitor <code>max_iterations_reached</code> in logs.</td>
+  </tr>
+  <tr>
+    <td><strong>Context window overflow</strong></td>
+    <td>History exceeds Claude's 200k token limit → hard API error mid-conversation.</td>
+    <td><code>MAX_HISTORY_TURNS</code> windowing + <code>maybe_summarize()</code>. Risk: summarization call itself can fail.</td>
+  </tr>
+  <tr>
+    <td><strong>Twilio retries on slow DB</strong></td>
+    <td>If initial 200 is slow, Twilio retries before <code>MessageSid</code> is marked processed → duplicate messages.</td>
+    <td><code>ProcessedMessage</code> idempotency table — only works if DB write completes before retry arrives.</td>
+  </tr>
+  <tr>
+    <td><strong>Tool implementation throws</strong></td>
+    <td>Unhandled exception in <code>reservations.py</code> etc.</td>
+    <td>Loop catches exceptions → sends <code>is_error: true</code> tool_result to Claude → Claude handles gracefully. Risk: partial DB writes before the exception.</td>
+  </tr>
+  <tr>
+    <td><strong>Missing restaurant mapping</strong></td>
+    <td>Unregistered WhatsApp number → 404 → silent failure for the customer.</td>
+    <td>Alert on 404s from <code>/webhook</code>. Add an admin flow to register numbers before going live.</td>
+  </tr>
+  <tr>
+    <td><strong>Summarization degrades context</strong></td>
+    <td>Claude's summary misses a reservation detail → contradicts itself in the next turn.</td>
+    <td>Inherent LLM risk. Mitigate with a detailed <code>SUMMARY_PROMPT</code> that explicitly asks for reservations, orders, and special requests.</td>
+  </tr>
+</table>
+
+<hr>
+
+<!-- SECTION 7: Mental model -->
+<h2>7. The Mental Model</h2>
+
+<p>Think of this system as a <strong>stateful chatbot with a tool belt</strong>:</p>
+
+<ul>
+  <li><strong>The DB</strong> is the memory</li>
+  <li><strong>Claude</strong> is the reasoning engine</li>
+  <li><strong>Twilio</strong> is the transport layer</li>
+  <li><strong>Your tools</strong> are the actions Claude can take in the real world</li>
+</ul>
+
+<p>Claude never directly touches the DB or calls Twilio. It only produces text and <code>tool_use</code> requests. Your code is the executor that bridges Claude's intent to real system effects.</p>
+
+<hr>
+
+<!-- SECTION 8: Environment -->
+<h2>8. Environment Variables</h2>
+
+<table>
+  <tr><th>Variable</th><th>Purpose</th></tr>
+  <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Claude API access</td></tr>
+  <tr><td><code>CLAUDE_MODEL</code></td><td>Model ID (default: claude-sonnet-4-6)</td></tr>
+  <tr><td><code>MAX_TOOL_ITERATIONS</code></td><td>Safety cap on agentic loop (default: 10)</td></tr>
+  <tr><td><code>TWILIO_ACCOUNT_SID</code></td><td>Twilio auth</td></tr>
+  <tr><td><code>TWILIO_AUTH_TOKEN</code></td><td>Used to validate webhook signatures</td></tr>
+  <tr><td><code>TWILIO_WHATSAPP_NUMBER</code></td><td>Your Twilio sender number</td></tr>
+  <tr><td><code>DATABASE_URL</code></td><td><code>postgresql+asyncpg://...</code> format required</td></tr>
+  <tr><td><code>REDIS_URL</code></td><td>For future rate limiting</td></tr>
+  <tr><td><code>MAX_HISTORY_TURNS</code></td><td>Max turns kept per conversation (default: 20)</td></tr>
+  <tr><td><code>SUMMARY_THRESHOLD_TURNS</code></td><td>When to trigger summarization (default: 15)</td></tr>
+</table>
+
+<hr>
+
+<!-- SECTION 9: Commands -->
+<h2>9. Dev Commands</h2>
+
+<pre># Install dependencies
+pip install -r requirements.txt
+
+# Run dev server
+uvicorn app.main:app --reload --port 8000
+
+# Run a single test
+pytest tests/path/to/test_file.py::test_name -v
+
+# Run all tests
+pytest
+
+# Lint / format
+ruff check .
+ruff format .</pre>
+
+<hr>
+<p style="color:#999; font-size:12px; text-align:center;">Restaurant Workflow AI — Generated 2026-04-20</p>
+
+</body>
+</html>
