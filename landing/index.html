@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dinnerly — Tu WhatsApp de restaurante, siempre activo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:     #EDE6E8;
+      --sky:       #52ADFB;
+      --sky-soft:  #7BC0F9;
+      --ink:       #141112;
+      --coral:     #D98485;
+      --teal:      #13384A;
+      --brown:     #563525;
+      --blue:      #2663EA;
+      --blue-mid:  #2F72D1;
+      --blue-deep: #005FA2;
+
+      --r-lg: 28px;
+      --r-md: 20px;
+      --r-sm: 14px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      background: var(--sky);
+    }
+
+    h1, h2, h3, h4 { font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: var(--ink); }
+
+    /* ── SKY BACKGROUND (continuous) ── */
+    .page {
+      position: relative;
+      background: linear-gradient(180deg,
+        #8ACBFC 0%,
+        #5FB5FB 10%,
+        #52ADFB 35%,
+        #7BC0F9 60%,
+        #A3D2F9 82%,
+        #EDE6E8 100%
+      );
+      overflow: hidden;
+    }
+
+    /* Clouds — distributed */
+    .cloud {
+      position: absolute;
+      pointer-events: none;
+      z-index: 1;
+      filter: drop-shadow(0 8px 20px rgba(19,56,74,.08));
+    }
+    .cloud svg { display:block; width: 100%; height: auto; }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 16px; z-index: 100;
+      display: flex; justify-content: center;
+      padding: 0 20px;
+      margin-top: 20px;
+    }
+    .nav-inner {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,.7);
+      padding: 8px 10px 8px 16px;
+      border-radius: 9999px;
+      box-shadow: 0 12px 30px rgba(19,56,74,.12);
+    }
+    .logo {
+      display:flex; align-items:baseline;
+      text-decoration:none;
+      font-weight: 900; font-size: 1.35rem; letter-spacing:-.03em;
+      padding-right: 14px; border-right: 1px solid rgba(20,17,18,.1);
+      line-height: 1;
+    }
+    .logo .word-dinner { color: var(--ink); }
+    .logo .word-ly {
+      color: var(--sky);
+      font-style: italic;
+      font-weight: 900;
+      margin-left: 1px;
+    }
+    .nav-links { display:flex; align-items:center; gap: 2px; }
+    .nav-links a {
+      text-decoration:none; color: rgba(20,17,18,.75);
+      font-weight: 700; font-size: .88rem;
+      padding: 8px 14px; border-radius: 9999px;
+      transition: background .2s, color .2s;
+    }
+    .nav-links a:hover { color: var(--ink); background: rgba(38,99,234,.08); }
+    .btn-nav {
+      background: var(--ink) !important; color: #fff !important;
+      font-size: .88rem !important;
+      padding: 10px 18px !important;
+    }
+    .btn-nav:hover { background: #000 !important; color: #fff !important; }
+
+    .lang-switch {
+      display: inline-flex;
+      background: rgba(20,17,18,.06);
+      border-radius: 9999px;
+      padding: 3px;
+      margin-left: 6px;
+    }
+    .lang-switch button {
+      border: none; background: transparent;
+      font-family: inherit;
+      font-size: .72rem; font-weight: 800;
+      letter-spacing: .04em;
+      color: rgba(20,17,18,.55);
+      padding: 6px 10px;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .lang-switch button:hover { color: var(--ink); }
+    .lang-switch button.is-active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(19,56,74,.12);
+    }
+    @media (max-width: 760px) {
+      .lang-switch { margin-left: 0; }
+    }
+    @media (max-width: 760px) { .nav-links a:not(.btn-nav) { display: none; } }
+
+    /* ── WRAPPERS ── */
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 2; }
+    .narrow { max-width: 760px; margin: 0 auto; }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      padding: 80px 0 120px;
+      text-align: center;
+    }
+    .eyebrow {
+      display:inline-flex; align-items:center; gap: 8px;
+      background: rgba(255,255,255,.65);
+      border: 1px solid rgba(255,255,255,.8);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: .78rem; font-weight: 700;
+      color: var(--blue-deep);
+      margin-bottom: 28px;
+    }
+    .eyebrow .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--blue); animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .5; transform: scale(1.3); }
+    }
+
+    h1.hero-title {
+      font-size: clamp(2.6rem, 6.5vw, 4.8rem);
+      color: var(--ink);
+      max-width: 14ch;
+      margin: 0 auto 24px;
+      letter-spacing: -.035em;
+      line-height: .98;
+    }
+    h1.hero-title .accent { color: var(--blue-deep); font-style: italic; }
+
+    p.hero-sub {
+      font-size: clamp(1rem, 1.4vw, 1.15rem);
+      color: rgba(20,17,18,.7);
+      max-width: 560px;
+      margin: 0 auto 36px;
+      font-weight: 500;
+    }
+
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--ink); color: #fff;
+      padding: 14px 26px;
+      border-radius: 9999px;
+      text-decoration: none;
+      font-weight: 700; font-size: .95rem;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: transform .15s, box-shadow .2s;
+      box-shadow: 0 10px 24px rgba(20,17,18,.18);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(20,17,18,.25); }
+    .btn-white {
+      background: #fff; color: var(--ink);
+      padding: 14px 26px;
+      border-radius: 9999px;
+      text-decoration: none;
+      font-weight: 700; font-size: .95rem;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: transform .15s, box-shadow .2s;
+      box-shadow: 0 6px 16px rgba(19,56,74,.08);
+    }
+    .btn-white:hover { transform: translateY(-2px); }
+
+    /* Hero visual bubbles */
+    .hero-bubbles {
+      position: relative;
+      margin: 60px auto 0;
+      max-width: 880px;
+      height: 360px;
+    }
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 20px 50px rgba(19,56,74,.2),
+                  inset 0 2px 0 rgba(255,255,255,.9);
+      overflow: hidden;
+    }
+    .bubble img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .bubble.b1 { width: 180px; height: 180px; top: 40px; left: 5%; }
+    .bubble.b2 { width: 220px; height: 220px; top: 0; left: 36%; }
+    .bubble.b3 { width: 160px; height: 160px; top: 90px; right: 8%; }
+    .bubble.b4 { width: 120px; height: 120px; bottom: 0; left: 22%; }
+    .bubble.b5 { width: 140px; height: 140px; bottom: 20px; right: 22%; }
+
+    @media (max-width: 760px) {
+      .hero-bubbles { height: 280px; }
+      .bubble.b1 { width: 110px; height: 110px; }
+      .bubble.b2 { width: 150px; height: 150px; }
+      .bubble.b3 { width: 100px; height: 100px; }
+      .bubble.b4 { width: 80px; height: 80px; }
+      .bubble.b5 { width: 90px; height: 90px; }
+    }
+
+    /* Floating mini chat tag (hero accent) */
+    .chip-tag {
+      position: absolute;
+      background: #fff;
+      padding: 10px 14px;
+      border-radius: 16px;
+      box-shadow: 0 12px 28px rgba(19,56,74,.15);
+      display: flex; align-items: center; gap: 10px;
+      font-size: .82rem; font-weight: 700;
+      z-index: 3;
+    }
+    .chip-tag .emoji-dot {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #25D366; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .95rem;
+    }
+    .chip-tag.tag-l { top: 80px; left: -10px; transform: rotate(-6deg); }
+    .chip-tag.tag-r { bottom: 30px; right: -10px; transform: rotate(5deg); }
+
+    /* ── SECTION BASE ── */
+    section { position: relative; z-index: 2; }
+    .section-eyebrow {
+      display: inline-block;
+      font-size: .72rem; font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--blue-deep);
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      color: var(--ink);
+      margin-bottom: 16px;
+      max-width: 18ch;
+    }
+    .section-sub {
+      font-size: 1.05rem;
+      color: rgba(20,17,18,.7);
+      max-width: 540px;
+      font-weight: 500;
+    }
+
+    /* ── BAND: CREAM (Problems) ── */
+    .band-cream {
+      background: var(--cream);
+      border-radius: 48px 48px 0 0;
+      margin-top: 40px;
+      padding: 100px 0 120px;
+      position: relative;
+      z-index: 2;
+    }
+    .band-cream .section-eyebrow { color: var(--coral); }
+    .band-cream h2.section-title { max-width: 22ch; }
+
+    .problems-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 28px 22px;
+      margin-top: 56px;
+    }
+    .problem-card {
+      background: #fff;
+      border-radius: var(--r-md);
+      padding: 0 24px 28px;
+      border: 1px solid rgba(20,17,18,.06);
+      box-shadow: 0 6px 20px rgba(19,56,74,.06);
+      transition: transform .2s, box-shadow .2s;
+      position: relative;
+      /* no overflow:hidden so badges can escape the card */
+    }
+    .problem-card:hover { transform: translateY(-4px); box-shadow: 0 18px 36px rgba(19,56,74,.12); }
+    .problem-card:hover .pc-badge { transform: rotate(-6deg) translateY(-3px) scale(1.04); }
+
+    /* Decorative top band with photo + illustrated badge */
+    .pc-top {
+      position: relative;
+      height: 140px;
+      margin: 0 -24px 20px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #F3EEF0, #E7DDE0);
+      border-radius: var(--r-md) var(--r-md) 0 0;
+    }
+    .pc-top img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      mix-blend-mode: multiply; opacity: .85;
+    }
+    .pc-top::after {
+      content:''; position:absolute; inset:0;
+      background: linear-gradient(180deg, transparent 40%, #fff 100%);
+      pointer-events:none;
+    }
+    .pc-tint-1 { background: linear-gradient(135deg, #F4D5D6, #EAB8BA); }
+    .pc-tint-2 { background: linear-gradient(135deg, #1E4A5E, #13384A); }
+    .pc-tint-3 { background: linear-gradient(135deg, #7E5541, #563525); }
+    .pc-tint-4 { background: linear-gradient(135deg, #5A9BF5, #2663EA); }
+    .pc-tint-1 img, .pc-tint-4 img { mix-blend-mode: soft-light; opacity: .95; }
+    .pc-tint-2 img, .pc-tint-3 img { mix-blend-mode: overlay; opacity: .7; }
+
+    /* Illustrated badge — floats out of the card, compact & clean */
+    .pc-badge {
+      position: absolute;
+      bottom: -18px; left: 16px;
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(19,56,74,.22), 0 2px 4px rgba(19,56,74,.14);
+      z-index: 4;
+      transform: rotate(-6deg);
+      transition: transform .25s ease;
+    }
+    .pc-badge.c1 { background: var(--coral); }
+    .pc-badge.c2 { background: var(--teal); }
+    .pc-badge.c3 { background: var(--brown); }
+    .pc-badge.c4 { background: var(--blue); }
+    .pc-badge svg { width: 22px; height: 22px; }
+
+    /* Decorative corner dot pattern */
+    .pc-corner {
+      position: absolute;
+      top: 12px; right: 12px;
+      width: 48px; height: 28px;
+      opacity: .35;
+      z-index: 2;
+    }
+
+    .problem-card h3 {
+      font-size: 1.05rem; font-weight: 800; margin: 20px 0 10px;
+      color: var(--ink);
+    }
+    .problem-card p { font-size: .9rem; color: rgba(20,17,18,.65); font-weight: 500; line-height: 1.6; }
+    .pc-tag {
+      display:inline-flex; align-items:center; gap: 6px;
+      background: rgba(20,17,18,.04);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: .68rem; font-weight: 800;
+      color: rgba(20,17,18,.6);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-top: 16px;
+    }
+    .pc-tag .pc-tag-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+    }
+    .pc-tag.t1 .pc-tag-dot { background: var(--coral); }
+    .pc-tag.t2 .pc-tag-dot { background: var(--teal); }
+    .pc-tag.t3 .pc-tag-dot { background: var(--brown); }
+    .pc-tag.t4 .pc-tag-dot { background: var(--blue); }
+
+    /* Keep old icon-tile classes (unused by new markup but harmless) */
+    .icon-tile { display:none; }
+
+    /* ── BAND: SKY-CARD (How it works) ── */
+    .band-sky {
+      padding: 100px 0 60px;
+      text-align: center;
+    }
+    .band-sky .section-eyebrow { color: #fff; }
+    .band-sky h2 { color: #fff; }
+    .band-sky p.section-sub { color: rgba(255,255,255,.85); margin: 0 auto; }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 54px;
+    }
+    @media (max-width: 800px) { .steps-row { grid-template-columns: 1fr; } }
+
+    .step-card {
+      background: #fff;
+      border-radius: var(--r-lg);
+      padding: 36px 28px;
+      text-align: left;
+      box-shadow: 0 16px 40px rgba(19,56,74,.12);
+      position: relative;
+    }
+    .step-card:nth-child(1) { transform: rotate(-1.2deg); }
+    .step-card:nth-child(2) { transform: rotate(.6deg); margin-top: -10px; }
+    .step-card:nth-child(3) { transform: rotate(-.3deg); }
+    .step-num {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--ink); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: .95rem;
+      margin-bottom: 18px;
+    }
+    .step-card h3 { font-size: 1.2rem; margin-bottom: 10px; }
+    .step-card p { font-size: .92rem; color: rgba(20,17,18,.65); font-weight: 500; }
+
+    /* ── BAND: WHITE (Benefits + WA mockup) ── */
+    .band-white {
+      background: #fff;
+      padding: 120px 0;
+      border-radius: 48px;
+      margin: 60px 20px;
+      box-shadow: 0 30px 80px rgba(19,56,74,.15);
+    }
+    .band-white .section-eyebrow { color: var(--blue); }
+    .benefits-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+      margin-top: 40px;
+    }
+    @media (max-width: 900px) { .benefits-split { grid-template-columns: 1fr; gap: 40px; } }
+
+    .benefit-list { display: flex; flex-direction: column; gap: 22px; }
+    .benefit-item { display: flex; gap: 16px; align-items: flex-start; }
+    .bcheck {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: #E7F0FE; color: var(--blue);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .benefit-item h4 { font-size: 1rem; font-weight: 800; margin-bottom: 4px; }
+    .benefit-item p { font-size: .9rem; color: rgba(20,17,18,.65); font-weight: 500; }
+
+    /* WhatsApp mock — rotated phone card */
+    .phone-mock {
+      background: #fff;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 30px 70px rgba(19,56,74,.18);
+      border: 10px solid #fff;
+      outline: 1px solid rgba(20,17,18,.08);
+      transform: rotate(-1.5deg);
+      max-width: 380px;
+      margin: 0 auto;
+    }
+    .wa-header-bar {
+      background: #075E54;
+      padding: 14px 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .wa-av {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #25D366; display: flex; align-items: center;
+      justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+    }
+    .wa-hname { color: #fff; font-weight: 700; font-size: .9rem; }
+    .wa-hstatus { color: rgba(255,255,255,.75); font-size: .7rem; }
+    .wa-body {
+      background: #ECE5DD;
+      padding: 16px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      min-height: 340px;
+    }
+    .wa-bubble-wrap-in { align-self: flex-start; max-width: 82%; }
+    .wa-bubble-wrap-out { align-self: flex-end; max-width: 82%; }
+    .wa-label {
+      font-size: .6rem; color: #6B7280; font-weight: 700;
+      margin-bottom: 3px; letter-spacing: .04em;
+    }
+    .wa-label-r { text-align: right; }
+    .wa-bubble {
+      border-radius: 12px; padding: 9px 12px;
+      font-size: .82rem; line-height: 1.5;
+      color: #111; font-weight: 500;
+    }
+    .wa-in { background: #fff; border-bottom-left-radius: 4px; }
+    .wa-out { background: #DCF8C6; border-bottom-right-radius: 4px; }
+    .wa-time { font-size: .6rem; color: #999; text-align: right; margin-top: 3px; font-weight: 600; }
+    .wa-typing-wrap { align-self: flex-start; }
+    .wa-typing {
+      background: #fff; border-radius: 12px; border-bottom-left-radius: 4px;
+      padding: 10px 14px; display: flex; align-items: center; gap: 4px;
+      width: fit-content;
+    }
+    .dt {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #999; opacity: .4; animation: blink 1.2s infinite;
+    }
+    .dt:nth-child(2) { animation-delay: .2s; }
+    .dt:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink {
+      0%,100% { opacity: .4; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-4px); }
+    }
+
+    /* ── BAND: SKY DEEPER (Stats + gallery) ── */
+    .band-deep {
+      padding: 80px 0 60px;
+      text-align: center;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-top: 40px;
+    }
+    @media (max-width: 800px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-card {
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: var(--r-md);
+      padding: 28px 20px;
+      box-shadow: 0 8px 24px rgba(19,56,74,.1);
+    }
+    .stat-val {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900; color: var(--ink);
+      letter-spacing: -.03em; line-height: 1;
+      margin-bottom: 8px;
+    }
+    .stat-lbl {
+      font-size: .82rem; color: rgba(20,17,18,.65);
+      font-weight: 600;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 60px;
+    }
+    @media (max-width: 800px) { .gallery { grid-template-columns: repeat(2, 1fr); } }
+    .g-card {
+      border-radius: var(--r-md);
+      overflow: hidden;
+      aspect-ratio: 1;
+      background: #eee;
+      box-shadow: 0 10px 30px rgba(19,56,74,.15);
+      position: relative;
+    }
+    .g-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .g-card:nth-child(odd) { transform: rotate(-1.5deg); }
+    .g-card:nth-child(even) { transform: translateY(14px) rotate(1deg); }
+
+    /* ── BAND: CREAM B (Testimonials) ── */
+    .band-cream-b {
+      background: var(--cream);
+      padding: 110px 0;
+      margin-top: 40px;
+      border-radius: 48px 48px 0 0;
+    }
+    .band-cream-b .section-eyebrow { color: var(--brown); }
+
+    .testi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 44px;
+    }
+    @media (max-width: 900px) { .testi-grid { grid-template-columns: 1fr; } }
+    .testi {
+      background: #fff;
+      border-radius: var(--r-md);
+      padding: 28px;
+      box-shadow: 0 4px 14px rgba(19,56,74,.05);
+    }
+    .testi:nth-child(1) { transform: rotate(-.8deg); }
+    .testi:nth-child(2) { transform: translateY(-8px) rotate(.4deg); }
+    .testi:nth-child(3) { transform: rotate(-.3deg); }
+    .stars { color: #F5A524; font-size: .9rem; margin-bottom: 12px; letter-spacing: 2px; }
+    .testi blockquote {
+      font-size: .95rem; line-height: 1.6;
+      color: var(--ink); margin-bottom: 20px; font-weight: 500;
+    }
+    .testi-author { display: flex; align-items: center; gap: 12px; }
+    .avatar-img {
+      width: 44px; height: 44px; border-radius: 50%;
+      overflow: hidden; flex-shrink: 0; background: #eee;
+    }
+    .avatar-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .author-name { font-size: .88rem; font-weight: 800; }
+    .author-place { font-size: .75rem; color: rgba(20,17,18,.55); font-weight: 600; }
+
+    /* ── BAND: CTA (deep blue) ── */
+    .band-cta {
+      background: linear-gradient(180deg, var(--blue-deep) 0%, var(--teal) 100%);
+      padding: 110px 0 80px;
+      color: #fff;
+      border-radius: 48px 48px 0 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .band-cta::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(255,255,255,.08), transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(255,255,255,.06), transparent 45%);
+      pointer-events: none;
+    }
+    .band-cta h2 { color: #fff; font-size: clamp(2.2rem, 5vw, 3.4rem); text-align: center; max-width: 20ch; margin: 0 auto 16px; }
+    .band-cta .section-sub { color: rgba(255,255,255,.75); text-align: center; margin: 0 auto 36px; }
+    .band-cta .section-eyebrow { color: #7BC0F9; display: block; text-align: center; }
+
+    .form-wrap {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 40px; align-items: start; margin-top: 40px;
+    }
+    @media (max-width: 900px) { .form-wrap { grid-template-columns: 1fr; gap: 30px; } }
+
+    .perks { display: flex; flex-direction: column; gap: 22px; }
+    .perk { display: flex; gap: 14px; align-items: flex-start; }
+    .perk-ic {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(255,255,255,.12);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; color: #fff;
+    }
+    .perk h4 { font-size: .98rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .perk p { font-size: .85rem; color: rgba(255,255,255,.65); font-weight: 500; }
+
+    form {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: var(--r-lg);
+      padding: 32px;
+      backdrop-filter: blur(10px);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 500px) { .form-row { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    label {
+      font-size: .72rem; font-weight: 700;
+      color: rgba(255,255,255,.7);
+      letter-spacing: .06em; text-transform: uppercase;
+    }
+    input, select, textarea {
+      background: rgba(0,0,0,.2);
+      border: 1px solid rgba(255,255,255,.15);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: .92rem;
+      font-family: inherit; font-weight: 500;
+      outline: none;
+      transition: border-color .2s, background .2s;
+      width: 100%;
+    }
+    input::placeholder, textarea::placeholder { color: rgba(255,255,255,.35); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--sky); background: rgba(0,0,0,.3);
+    }
+    select option { background: var(--teal); color: #fff; }
+    textarea { resize: vertical; min-height: 90px; }
+
+    .submit-btn {
+      width: 100%; padding: 14px;
+      background: #fff; color: var(--ink);
+      border: none; border-radius: 9999px;
+      font-size: .95rem; font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 6px;
+      transition: transform .15s;
+    }
+    .submit-btn:hover { transform: translateY(-2px); }
+    .form-note {
+      text-align: center; font-size: .72rem;
+      color: rgba(255,255,255,.45); margin-top: 14px; font-weight: 600;
+    }
+    .success-msg { display: none; text-align: center; padding: 40px 20px; }
+    .success-msg.show { display: block; }
+    .success-ic {
+      width: 60px; height: 60px; border-radius: 50%;
+      background: rgba(255,255,255,.15); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px; font-size: 1.6rem;
+    }
+    .success-msg h3 { font-size: 1.3rem; color: #fff; margin-bottom: 8px; }
+    .success-msg p { color: rgba(255,255,255,.7); font-size: .9rem; font-weight: 500; }
+
+    /* Giant footer wordmark */
+    .giant-word {
+      text-align: center;
+      font-size: clamp(4rem, 18vw, 15rem);
+      font-weight: 900;
+      letter-spacing: -.05em;
+      color: rgba(255,255,255,.9);
+      line-height: 1;
+      margin-top: 60px;
+      padding: 0 20px;
+    }
+    .giant-word .italic { font-style: italic; color: var(--sky-soft); }
+
+    footer {
+      padding: 30px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px;
+      max-width: 1100px; margin: 20px auto 0;
+      color: rgba(255,255,255,.6);
+      font-size: .78rem; font-weight: 600;
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a {
+      color: rgba(255,255,255,.6); text-decoration: none;
+      transition: color .2s; font-weight: 600;
+    }
+    .footer-links a:hover { color: #fff; }
+
+    /* Icons */
+    .ic { width: 20px; height: 20px; flex-shrink: 0; }
+    .ic-sm { width: 14px; height: 14px; }
+
+    /* Animations */
+    @keyframes float {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .float { animation: float 5s ease-in-out infinite; }
+    .float-delay { animation-delay: 1.5s; }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- Clouds (absolute, sparse) -->
+  <div class="cloud" style="top:180px; left:-40px; width:220px; opacity:.95;">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M40 80c-18 0-32-12-32-28s14-28 32-28c6 0 12 2 16 5 5-13 18-22 33-22 19 0 34 14 35 32 2 0 4-1 6-1 15 0 27 11 27 26s-12 26-27 26H40z"/></svg>
+  </div>
+  <div class="cloud float" style="top:340px; right:-30px; width:260px; opacity:.9;">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M40 80c-18 0-32-12-32-28s14-28 32-28c6 0 12 2 16 5 5-13 18-22 33-22 19 0 34 14 35 32 2 0 4-1 6-1 15 0 27 11 27 26s-12 26-27 26H40z"/></svg>
+  </div>
+  <div class="cloud" style="top:760px; left:6%; width:160px; opacity:.85;">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M40 80c-18 0-32-12-32-28s14-28 32-28c6 0 12 2 16 5 5-13 18-22 33-22 19 0 34 14 35 32 2 0 4-1 6-1 15 0 27 11 27 26s-12 26-27 26H40z"/></svg>
+  </div>
+  <div class="cloud float float-delay" style="top:1080px; right:8%; width:180px; opacity:.8;">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M40 80c-18 0-32-12-32-28s14-28 32-28c6 0 12 2 16 5 5-13 18-22 33-22 19 0 34 14 35 32 2 0 4-1 6-1 15 0 27 11 27 26s-12 26-27 26H40z"/></svg>
+  </div>
+  <div class="cloud" style="top:1680px; left:-20px; width:200px; opacity:.75;">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M40 80c-18 0-32-12-32-28s14-28 32-28c6 0 12 2 16 5 5-13 18-22 33-22 19 0 34 14 35 32 2 0 4-1 6-1 15 0 27 11 27 26s-12 26-27 26H40z"/></svg>
+  </div>
+  <div class="cloud float" style="top:2100px; right:-10px; width:240px; opacity:.7;">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M40 80c-18 0-32-12-32-28s14-28 32-28c6 0 12 2 16 5 5-13 18-22 33-22 19 0 34 14 35 32 2 0 4-1 6-1 15 0 27 11 27 26s-12 26-27 26H40z"/></svg>
+  </div>
+  <div class="cloud" style="top:2560px; left:40%; width:140px; opacity:.7;">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"><path fill="#fff" d="M40 80c-18 0-32-12-32-28s14-28 32-28c6 0 12 2 16 5 5-13 18-22 33-22 19 0 34 14 35 32 2 0 4-1 6-1 15 0 27 11 27 26s-12 26-27 26H40z"/></svg>
+  </div>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-inner">
+      <a href="#inicio" class="logo">
+        <span class="word-dinner">dinner</span><span class="word-ly">ly</span>
+      </a>
+      <div class="nav-links">
+        <a href="#como-funciona" data-i18n="nav.how">Cómo funciona</a>
+        <a href="#beneficios" data-i18n="nav.benefits">Beneficios</a>
+        <a href="#testimonios" data-i18n="nav.reviews">Opiniones</a>
+        <a href="#contacto" class="btn-nav" data-i18n="nav.demo">Solicitar demo</a>
+        <div class="lang-switch" id="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="es" class="is-active">ES</button>
+          <button type="button" data-lang="ca">CA</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero" id="inicio">
+    <div class="wrap">
+      <div class="eyebrow" data-i18n="hero.eyebrow"><span class="dot"></span> Disponible 24 horas, 7 días a la semana</div>
+      <h1 class="hero-title" data-i18n-html="hero.title">Tu restaurante siempre <span class="accent">disponible</span> en WhatsApp.</h1>
+      <p class="hero-sub" data-i18n="hero.sub">Dinnerly responde los mensajes de tus clientes al instante. Reservas, menú y horarios — gestionados de forma natural, en cualquier idioma.</p>
+      <div class="cta-row">
+        <a href="#contacto" class="btn-primary">
+          <span data-i18n="hero.cta">Solicitar demo gratuita</span>
+          <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+        <a href="#como-funciona" class="btn-white" data-i18n="hero.cta2">Cómo funciona</a>
+      </div>
+
+      <!-- Hero bubbles -->
+      <div class="hero-bubbles">
+        <div class="bubble b1 float"><img alt="Plato en restaurante" src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=500&auto=format&fit=crop&q=75"/></div>
+        <div class="bubble b2"><img alt="Camarero sirviendo" src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=700&auto=format&fit=crop&q=75"/></div>
+        <div class="bubble b3 float float-delay"><img alt="Mesa del restaurante" src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500&auto=format&fit=crop&q=75"/></div>
+        <div class="bubble b4"><img alt="Pasta artesana" src="https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=500&auto=format&fit=crop&q=75"/></div>
+        <div class="bubble b5 float"><img alt="Cocinero emplatando" src="https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?w=500&auto=format&fit=crop&q=75"/></div>
+
+        <div class="chip-tag tag-l">
+          <div class="emoji-dot">
+            <svg class="ic-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4l4 4 4-4h4a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
+          </div>
+          <span data-i18n="hero.chip1">Mesa para 4, viernes 20:30 ✅</span>
+        </div>
+        <div class="chip-tag tag-r">
+          <div class="emoji-dot" style="background:var(--coral)">
+            <svg class="ic-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
+          </div>
+          <span data-i18n="hero.chip2">Menú vegetariano 🌿</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND: Problems (cream) -->
+  <section class="band-cream">
+    <div class="wrap">
+      <div class="section-eyebrow" data-i18n="problems.eyebrow">El problema</div>
+      <h2 class="section-title" data-i18n="problems.title">WhatsApp no para durante el servicio. Tu equipo, tampoco puede.</h2>
+      <p class="section-sub" data-i18n="problems.sub">Cada mensaje sin respuesta es un cliente que reserva en otro sitio.</p>
+
+      <div class="problems-grid">
+        <div class="problem-card">
+          <div class="pc-top pc-tint-1">
+            <img alt="Servicio lleno" src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=500&auto=format&fit=crop&q=75"/>
+          </div>
+          <svg class="pc-corner" viewBox="0 0 48 28" fill="currentColor" style="color:var(--coral)"><circle cx="4" cy="4" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="24" cy="4" r="2"/><circle cx="34" cy="4" r="2"/><circle cx="44" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="24" cy="14" r="2"/><circle cx="4" cy="24" r="2"/><circle cx="14" cy="24" r="2"/></svg>
+          <div class="pc-badge c1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+          </div>
+          <h3 data-i18n="problems.p1.title">Interrupciones durante el servicio</h3>
+          <p data-i18n="problems.p1.desc">Los mensajes llegan en los peores momentos. Nadie tiene tiempo de mirar el móvil en medio de un pase lleno.</p>
+          <span class="pc-tag t1"><span class="pc-tag-dot"></span> <span data-i18n="problems.p1.tag">En pleno servicio</span></span>
+        </div>
+
+        <div class="problem-card">
+          <div class="pc-top pc-tint-2">
+            <img alt="Restaurante de noche" src="https://images.unsplash.com/photo-1537047902294-62a40c20a6ae?w=500&auto=format&fit=crop&q=75"/>
+          </div>
+          <svg class="pc-corner" viewBox="0 0 48 28" fill="currentColor" style="color:var(--teal)"><circle cx="4" cy="4" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="24" cy="4" r="2"/><circle cx="34" cy="4" r="2"/><circle cx="44" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="24" cy="14" r="2"/><circle cx="4" cy="24" r="2"/><circle cx="14" cy="24" r="2"/></svg>
+          <div class="pc-badge c2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </div>
+          <h3 data-i18n="problems.p2.title">Mensajes de noche y fin de semana</h3>
+          <p data-i18n="problems.p2.desc">La mayoría de las reservas se piden fuera del horario laboral. Al día siguiente ya es demasiado tarde.</p>
+          <span class="pc-tag t2"><span class="pc-tag-dot"></span> <span data-i18n="problems.p2.tag">Fuera de horario</span></span>
+        </div>
+
+        <div class="problem-card">
+          <div class="pc-top pc-tint-3">
+            <img alt="Libreta de reservas" src="https://images.unsplash.com/photo-1559339352-11d035aa65de?w=500&auto=format&fit=crop&q=75"/>
+          </div>
+          <svg class="pc-corner" viewBox="0 0 48 28" fill="currentColor" style="color:var(--brown)"><circle cx="4" cy="4" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="24" cy="4" r="2"/><circle cx="34" cy="4" r="2"/><circle cx="44" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="24" cy="14" r="2"/><circle cx="4" cy="24" r="2"/><circle cx="14" cy="24" r="2"/></svg>
+          <div class="pc-badge c3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <h3 data-i18n="problems.p3.title">Errores en las reservas</h3>
+          <p data-i18n="problems.p3.desc">Gestionar citas por chat lleva a confusiones, dobles reservas y malentendidos que se podrían evitar.</p>
+          <span class="pc-tag t3"><span class="pc-tag-dot"></span> <span data-i18n="problems.p3.tag">Doble reserva</span></span>
+        </div>
+
+        <div class="problem-card">
+          <div class="pc-top pc-tint-4">
+            <img alt="Camarero atendiendo" src="https://images.unsplash.com/photo-1552566626-52f8b828add9?w=500&auto=format&fit=crop&q=75"/>
+          </div>
+          <svg class="pc-corner" viewBox="0 0 48 28" fill="currentColor" style="color:var(--blue)"><circle cx="4" cy="4" r="2"/><circle cx="14" cy="4" r="2"/><circle cx="24" cy="4" r="2"/><circle cx="34" cy="4" r="2"/><circle cx="44" cy="4" r="2"/><circle cx="4" cy="14" r="2"/><circle cx="14" cy="14" r="2"/><circle cx="24" cy="14" r="2"/><circle cx="4" cy="24" r="2"/><circle cx="14" cy="24" r="2"/></svg>
+          <div class="pc-badge c4">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </div>
+          <h3 data-i18n="problems.p4.title">Las mismas preguntas cada día</h3>
+          <p data-i18n="problems.p4.desc">"¿A qué hora abrís?" "¿Tenéis terraza?" Responderlas a mano consume tiempo que no sobra.</p>
+          <span class="pc-tag t4"><span class="pc-tag-dot"></span> <span data-i18n="problems.p4.tag">FAQ diarias</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND: How it works (on sky) -->
+  <section class="band-sky" id="como-funciona">
+    <div class="wrap">
+      <div class="section-eyebrow" data-i18n="steps.eyebrow">Cómo funciona</div>
+      <h2 class="section-title" style="margin-left:auto;margin-right:auto;" data-i18n="steps.title">En marcha en menos de 48 horas</h2>
+      <p class="section-sub" data-i18n="steps.sub">Sin instalaciones técnicas. Sin cambiar tu número de WhatsApp.</p>
+
+      <div class="steps-row">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3 data-i18n="steps.s1.title">Conectamos tu WhatsApp</h3>
+          <p data-i18n="steps.s1.desc">Enlazamos Dinnerly a tu número de WhatsApp Business actual. El número no cambia — tus clientes no notan ninguna diferencia.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3 data-i18n="steps.s2.title">Tú nos das la información</h3>
+          <p data-i18n="steps.s2.desc">Comparte tu menú, horarios y política de reservas. Nosotros lo configuramos con el tono de tu restaurante.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3 data-i18n="steps.s3.title">Dinnerly gestiona los mensajes</h3>
+          <p data-i18n="steps.s3.desc">Cada mensaje recibe una respuesta clara y amable en segundos, a cualquier hora del día o de la noche.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND: Benefits (white card) -->
+  <section class="band-white" id="beneficios">
+    <div class="wrap">
+      <div class="section-eyebrow" data-i18n="benefits.eyebrow">Beneficios</div>
+      <h2 class="section-title" data-i18n="benefits.title">Más tranquilidad. Menos trabajo.</h2>
+
+      <div class="benefits-split">
+        <div class="benefit-list">
+          <div class="benefit-item">
+            <div class="bcheck"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div>
+              <h4 data-i18n="benefits.b1.title">Menos interrupciones durante el servicio</h4>
+              <p data-i18n="benefits.b1.desc">Tu equipo trabaja sin el teléfono encima. Cero distracciones en los momentos que más importan.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="bcheck"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div>
+              <h4 data-i18n="benefits.b2.title">Ningún mensaje sin respuesta</h4>
+              <p data-i18n="benefits.b2.desc">Cada cliente recibe una contestación inmediata, estés abierto o no.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="bcheck"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div>
+              <h4 data-i18n="benefits.b3.title">Reservas sin errores ni confusiones</h4>
+              <p data-i18n="benefits.b3.desc">Las reservas se toman de forma clara y consistente, sin malentendidos ni dobles reservas.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="bcheck"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div>
+              <h4 data-i18n="benefits.b4.title">Responde en el idioma del cliente</h4>
+              <p data-i18n="benefits.b4.desc">Dinnerly detecta el idioma de cada mensaje y contesta en el mismo. Inglés, francés, alemán… sin esfuerzo.</p>
+            </div>
+          </div>
+          <div class="benefit-item">
+            <div class="bcheck"><svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+            <div>
+              <h4 data-i18n="benefits.b5.title">Tu equipo siempre tiene el control</h4>
+              <p data-i18n="benefits.b5.desc">Cualquier miembro puede entrar en la conversación y tomar el relevo cuando lo necesite.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone-mock">
+          <div class="wa-header-bar">
+            <div class="wa-av">🍴</div>
+            <div>
+              <div class="wa-hname" data-i18n="wa.name">Restaurante Casa Mia</div>
+              <div class="wa-hstatus" data-i18n="wa.status">● En línea</div>
+            </div>
+          </div>
+          <div class="wa-body" id="chat-area">
+            <div class="wa-bubble-wrap-in">
+              <div class="wa-label" data-i18n="wa.labelClient">Cliente</div>
+              <div class="wa-bubble wa-in">
+                <span data-i18n="wa.msg1">Hola, ¿tenéis mesa para 4 personas el viernes por la noche?</span>
+                <div class="wa-time">20:41</div>
+              </div>
+            </div>
+            <div class="wa-bubble-wrap-out">
+              <div class="wa-label wa-label-r">Dinnerly</div>
+              <div class="wa-bubble wa-out">
+                <span data-i18n="wa.msg2">¡Hola! Sí, tenemos disponibilidad el viernes. ¿A qué hora os viene bien?</span>
+                <div class="wa-time">20:41 ✓✓</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND: Stats + gallery (deep sky) -->
+  <section class="band-deep">
+    <div class="wrap">
+      <div class="section-eyebrow" style="color:#fff;" data-i18n="stats.eyebrow">En números</div>
+      <h2 class="section-title" style="color:#fff;margin-left:auto;margin-right:auto;" data-i18n="stats.title">Hecho para los momentos que más importan</h2>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-val">24/7</div>
+          <div class="stat-lbl" data-i18n="stats.s1">Siempre disponible</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">&lt; 5s</div>
+          <div class="stat-lbl" data-i18n="stats.s2">Tiempo de respuesta</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">+40%</div>
+          <div class="stat-lbl" data-i18n="stats.s3">Más reservas confirmadas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val">48h</div>
+          <div class="stat-lbl" data-i18n="stats.s4">Listo para usar</div>
+        </div>
+      </div>
+
+      <div class="gallery">
+        <div class="g-card"><img alt="Chef en cocina" src="https://images.unsplash.com/photo-1577219491135-ce391730fb2c?w=600&auto=format&fit=crop&q=75"/></div>
+        <div class="g-card"><img alt="Mesa bien puesta" src="https://images.unsplash.com/photo-1559339352-11d035aa65de?w=600&auto=format&fit=crop&q=75"/></div>
+        <div class="g-card"><img alt="Cliente sonriendo" src="https://images.unsplash.com/photo-1529543544282-ea669407fca3?w=600&auto=format&fit=crop&q=75"/></div>
+        <div class="g-card"><img alt="Interior de restaurante" src="https://images.unsplash.com/photo-1537047902294-62a40c20a6ae?w=600&auto=format&fit=crop&q=75"/></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND: Testimonials (cream) -->
+  <section class="band-cream-b" id="testimonios">
+    <div class="wrap">
+      <div class="section-eyebrow" data-i18n="testi.eyebrow">Testimonios</div>
+      <h2 class="section-title" data-i18n="testi.title">Lo que dicen los restaurantes</h2>
+
+      <div class="testi-grid">
+        <div class="testi">
+          <div class="stars">★★★★★</div>
+          <blockquote data-i18n="testi.t1.quote">"Desde que usamos Dinnerly, no hemos perdido ni una reserva fuera de horario. El equipo ha ganado mucha tranquilidad durante el servicio."</blockquote>
+          <div class="testi-author">
+            <div class="avatar-img"><img alt="Laura García" src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&auto=format&fit=crop&q=75"/></div>
+            <div>
+              <div class="author-name">Laura García</div>
+              <div class="author-place" data-i18n="testi.t1.role">Propietaria · El Patio, Sevilla</div>
+            </div>
+          </div>
+        </div>
+        <div class="testi">
+          <div class="stars">★★★★★</div>
+          <blockquote data-i18n="testi.t2.quote">"Antes recibíamos 20 mensajes durante el pase de noche y respondíamos a 5. Ahora Dinnerly los gestiona todos y nos centramos en la sala."</blockquote>
+          <div class="testi-author">
+            <div class="avatar-img"><img alt="Joan Puig" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=75"/></div>
+            <div>
+              <div class="author-name">Joan Puig</div>
+              <div class="author-place" data-i18n="testi.t2.role">Jefe de sala · Fonda del Mar, Tarragona</div>
+            </div>
+          </div>
+        </div>
+        <div class="testi">
+          <div class="stars">★★★★★</div>
+          <blockquote data-i18n="testi.t3.quote">"Lo que más nos ha sorprendido es que responde en inglés y francés sin problema. Tenemos muchos turistas y antes era un caos gestionarlo."</blockquote>
+          <div class="testi-author">
+            <div class="avatar-img"><img alt="Marta Ros" src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&auto=format&fit=crop&q=75"/></div>
+            <div>
+              <div class="author-name">Marta Ros</div>
+              <div class="author-place" data-i18n="testi.t3.role">Gerente · Sal y Olivo, Valencia</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND: CTA form (deep blue) -->
+  <section class="band-cta" id="contacto">
+    <div class="wrap">
+      <div class="section-eyebrow" data-i18n="cta.eyebrow">Empezar ahora</div>
+      <h2 data-i18n="cta.title">Solicita tu demo gratuita</h2>
+      <p class="section-sub" data-i18n="cta.sub">Sin compromiso. Te enseñamos en 30 minutos cómo Dinnerly funcionaría en tu restaurante.</p>
+
+      <div class="form-wrap">
+        <div class="perks">
+          <div class="perk">
+            <div class="perk-ic">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div>
+              <h4 data-i18n="cta.perk1.title">Demo personalizada en 24 horas</h4>
+              <p data-i18n="cta.perk1.desc">Preparamos una prueba con el nombre y los datos de tu restaurante.</p>
+            </div>
+          </div>
+          <div class="perk">
+            <div class="perk-ic">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </div>
+            <div>
+              <h4 data-i18n="cta.perk2.title">Sin instalaciones técnicas</h4>
+              <p data-i18n="cta.perk2.desc">Nos encargamos de todo desde el primer día. No necesitas saber nada de tecnología.</p>
+            </div>
+          </div>
+          <div class="perk">
+            <div class="perk-ic">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </div>
+            <div>
+              <h4 data-i18n="cta.perk3.title">Sin tarjeta ni compromiso</h4>
+              <p data-i18n="cta.perk3.desc">La demo es gratuita. Solo necesitamos 30 minutos de tu tiempo.</p>
+            </div>
+          </div>
+          <div class="perk">
+            <div class="perk-ic">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <h4 data-i18n="cta.perk4.title">Tus datos, protegidos</h4>
+              <p data-i18n="cta.perk4.desc">Tu información no se comparte con terceros. Cumplimos con el RGPD.</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <form id="contact-form">
+            <div class="form-row">
+              <div class="field">
+                <label for="nombre" data-i18n="form.name">Nombre</label>
+                <input type="text" id="nombre" name="nombre" placeholder="María López" data-i18n-placeholder="form.namePh" required />
+              </div>
+              <div class="field">
+                <label for="restaurante" data-i18n="form.rest">Restaurante</label>
+                <input type="text" id="restaurante" name="restaurante" placeholder="Casa Mia" data-i18n-placeholder="form.restPh" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="email" data-i18n="form.email">Email</label>
+                <input type="email" id="email" name="email" placeholder="maria@casamia.com" required />
+              </div>
+              <div class="field">
+                <label for="telefono" data-i18n="form.phone">Teléfono</label>
+                <input type="tel" id="telefono" name="telefono" placeholder="+34 600 000 000" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="tamano" data-i18n="form.size">Tamaño del restaurante</label>
+              <select id="tamano" name="tamano">
+                <option value="" disabled selected data-i18n="form.sizeOpt">Selecciona una opción</option>
+                <option value="small" data-i18n="form.size1">Menos de 30 comensales</option>
+                <option value="medium" data-i18n="form.size2">30 – 80 comensales</option>
+                <option value="large" data-i18n="form.size3">Más de 80 comensales</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mensaje" data-i18n-html="form.msgLabel">¿Cuál es tu mayor problema con WhatsApp? <span style="text-transform:none;opacity:.7;font-weight:600;">(opcional)</span></label>
+              <textarea id="mensaje" name="mensaje" placeholder="Ej: No damos abasto con los mensajes durante el servicio del fin de semana…" data-i18n-placeholder="form.msgPh"></textarea>
+            </div>
+            <button type="submit" class="submit-btn" data-i18n="form.submit">Quiero mi demo gratuita →</button>
+            <p class="form-note" data-i18n="form.note">Datos protegidos. Sin spam. Sin permanencia.</p>
+          </form>
+
+          <div class="success-msg" id="success-msg">
+            <div class="success-ic">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h3 data-i18n="form.successTitle">¡Solicitud recibida!</h3>
+            <p data-i18n="form.successMsg">Nos pondremos en contacto contigo en menos de 24 horas para preparar tu demo personalizada.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="giant-word">
+        dinner<span class="italic">ly</span>
+      </div>
+
+      <footer>
+        <p data-i18n="footer.copy">© 2026 Dinnerly. Todos los derechos reservados.</p>
+        <div class="footer-links">
+          <a href="#" data-i18n="footer.privacy">Privacidad</a>
+          <a href="#" data-i18n="footer.terms">Términos</a>
+          <a href="#contacto" data-i18n="footer.contact">Contacto</a>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // ── i18n dictionary ──
+  const I18N = {
+    es: {
+      'nav.how':'Cómo funciona','nav.benefits':'Beneficios','nav.reviews':'Opiniones','nav.demo':'Solicitar demo',
+      'hero.eyebrow':'<span class="dot"></span> Disponible 24 horas, 7 días a la semana',
+      'hero.title':'Tu restaurante siempre <span class="accent">disponible</span> en WhatsApp.',
+      'hero.sub':'Dinnerly responde los mensajes de tus clientes al instante. Reservas, menú y horarios — gestionados de forma natural, en cualquier idioma.',
+      'hero.cta':'Solicitar demo gratuita','hero.cta2':'Cómo funciona',
+      'hero.chip1':'Mesa para 4, viernes 20:30 ✅','hero.chip2':'Menú vegetariano 🌿',
+      'problems.eyebrow':'El problema',
+      'problems.title':'WhatsApp no para durante el servicio. Tu equipo, tampoco puede.',
+      'problems.sub':'Cada mensaje sin respuesta es un cliente que reserva en otro sitio.',
+      'problems.p1.title':'Interrupciones durante el servicio','problems.p1.desc':'Los mensajes llegan en los peores momentos. Nadie tiene tiempo de mirar el móvil en medio de un pase lleno.','problems.p1.tag':'En pleno servicio',
+      'problems.p2.title':'Mensajes de noche y fin de semana','problems.p2.desc':'La mayoría de las reservas se piden fuera del horario laboral. Al día siguiente ya es demasiado tarde.','problems.p2.tag':'Fuera de horario',
+      'problems.p3.title':'Errores en las reservas','problems.p3.desc':'Gestionar citas por chat lleva a confusiones, dobles reservas y malentendidos que se podrían evitar.','problems.p3.tag':'Doble reserva',
+      'problems.p4.title':'Las mismas preguntas cada día','problems.p4.desc':'"¿A qué hora abrís?" "¿Tenéis terraza?" Responderlas a mano consume tiempo que no sobra.','problems.p4.tag':'FAQ diarias',
+      'steps.eyebrow':'Cómo funciona','steps.title':'En marcha en menos de 48 horas','steps.sub':'Sin instalaciones técnicas. Sin cambiar tu número de WhatsApp.',
+      'steps.s1.title':'Conectamos tu WhatsApp','steps.s1.desc':'Enlazamos Dinnerly a tu número de WhatsApp Business actual. El número no cambia — tus clientes no notan ninguna diferencia.',
+      'steps.s2.title':'Tú nos das la información','steps.s2.desc':'Comparte tu menú, horarios y política de reservas. Nosotros lo configuramos con el tono de tu restaurante.',
+      'steps.s3.title':'Dinnerly gestiona los mensajes','steps.s3.desc':'Cada mensaje recibe una respuesta clara y amable en segundos, a cualquier hora del día o de la noche.',
+      'benefits.eyebrow':'Beneficios','benefits.title':'Más tranquilidad. Menos trabajo.',
+      'benefits.b1.title':'Menos interrupciones durante el servicio','benefits.b1.desc':'Tu equipo trabaja sin el teléfono encima. Cero distracciones en los momentos que más importan.',
+      'benefits.b2.title':'Ningún mensaje sin respuesta','benefits.b2.desc':'Cada cliente recibe una contestación inmediata, estés abierto o no.',
+      'benefits.b3.title':'Reservas sin errores ni confusiones','benefits.b3.desc':'Las reservas se toman de forma clara y consistente, sin malentendidos ni dobles reservas.',
+      'benefits.b4.title':'Responde en el idioma del cliente','benefits.b4.desc':'Dinnerly detecta el idioma de cada mensaje y contesta en el mismo. Inglés, francés, alemán… sin esfuerzo.',
+      'benefits.b5.title':'Tu equipo siempre tiene el control','benefits.b5.desc':'Cualquier miembro puede entrar en la conversación y tomar el relevo cuando lo necesite.',
+      'wa.name':'Restaurante Casa Mia','wa.status':'● En línea','wa.labelClient':'Cliente',
+      'wa.msg1':'Hola, ¿tenéis mesa para 4 personas el viernes por la noche?','wa.msg2':'¡Hola! Sí, tenemos disponibilidad el viernes. ¿A qué hora os viene bien?',
+      'wa.msg3':'¡Perfecto! ¿A las 20:30 os va bien?','wa.msg4':'Sí, genial. A nombre de Martínez, por favor.','wa.msg5':'Hecho. Mesa para 4 el viernes a las 20:30, a nombre de Martínez. ¡Hasta el viernes!',
+      'stats.eyebrow':'En números','stats.title':'Hecho para los momentos que más importan',
+      'stats.s1':'Siempre disponible','stats.s2':'Tiempo de respuesta','stats.s3':'Más reservas confirmadas','stats.s4':'Listo para usar',
+      'testi.eyebrow':'Testimonios','testi.title':'Lo que dicen los restaurantes',
+      'testi.t1.quote':'"Desde que usamos Dinnerly, no hemos perdido ni una reserva fuera de horario. El equipo ha ganado mucha tranquilidad durante el servicio."','testi.t1.role':'Propietaria · El Patio, Sevilla',
+      'testi.t2.quote':'"Antes recibíamos 20 mensajes durante el pase de noche y respondíamos a 5. Ahora Dinnerly los gestiona todos y nos centramos en la sala."','testi.t2.role':'Jefe de sala · Fonda del Mar, Tarragona',
+      'testi.t3.quote':'"Lo que más nos ha sorprendido es que responde en inglés y francés sin problema. Tenemos muchos turistas y antes era un caos gestionarlo."','testi.t3.role':'Gerente · Sal y Olivo, Valencia',
+      'cta.eyebrow':'Empezar ahora','cta.title':'Solicita tu demo gratuita','cta.sub':'Sin compromiso. Te enseñamos en 30 minutos cómo Dinnerly funcionaría en tu restaurante.',
+      'cta.perk1.title':'Demo personalizada en 24 horas','cta.perk1.desc':'Preparamos una prueba con el nombre y los datos de tu restaurante.',
+      'cta.perk2.title':'Sin instalaciones técnicas','cta.perk2.desc':'Nos encargamos de todo desde el primer día. No necesitas saber nada de tecnología.',
+      'cta.perk3.title':'Sin tarjeta ni compromiso','cta.perk3.desc':'La demo es gratuita. Solo necesitamos 30 minutos de tu tiempo.',
+      'cta.perk4.title':'Tus datos, protegidos','cta.perk4.desc':'Tu información no se comparte con terceros. Cumplimos con el RGPD.',
+      'form.name':'Nombre','form.namePh':'María López','form.rest':'Restaurante','form.restPh':'Casa Mia',
+      'form.email':'Email','form.phone':'Teléfono','form.size':'Tamaño del restaurante',
+      'form.sizeOpt':'Selecciona una opción','form.size1':'Menos de 30 comensales','form.size2':'30 – 80 comensales','form.size3':'Más de 80 comensales',
+      'form.msgLabel':'¿Cuál es tu mayor problema con WhatsApp? <span style="text-transform:none;opacity:.7;font-weight:600;">(opcional)</span>',
+      'form.msgPh':'Ej: No damos abasto con los mensajes durante el servicio del fin de semana…',
+      'form.submit':'Quiero mi demo gratuita →','form.note':'Datos protegidos. Sin spam. Sin permanencia.',
+      'form.successTitle':'¡Solicitud recibida!','form.successMsg':'Nos pondremos en contacto contigo en menos de 24 horas para preparar tu demo personalizada.',
+      'footer.copy':'© 2026 Dinnerly. Todos los derechos reservados.','footer.privacy':'Privacidad','footer.terms':'Términos','footer.contact':'Contacto',
+      'doc.title':'Dinnerly — Tu WhatsApp de restaurante, siempre activo'
+    },
+    ca: {
+      'nav.how':'Com funciona','nav.benefits':'Beneficis','nav.reviews':'Opinions','nav.demo':'Demana demo',
+      'hero.eyebrow':'<span class="dot"></span> Disponible 24 hores, 7 dies a la setmana',
+      'hero.title':'El teu restaurant sempre <span class="accent">disponible</span> a WhatsApp.',
+      'hero.sub':'Dinnerly respon els missatges dels teus clients a l\'instant. Reserves, carta i horaris — gestionats de manera natural, en qualsevol idioma.',
+      'hero.cta':'Demana demo gratuïta','hero.cta2':'Com funciona',
+      'hero.chip1':'Taula per a 4, divendres 20:30 ✅','hero.chip2':'Menú vegetarià 🌿',
+      'problems.eyebrow':'El problema',
+      'problems.title':'WhatsApp no para durant el servei. El teu equip, tampoc pot.',
+      'problems.sub':'Cada missatge sense resposta és un client que reserva a un altre lloc.',
+      'problems.p1.title':'Interrupcions durant el servei','problems.p1.desc':'Els missatges arriben en els pitjors moments. Ningú té temps de mirar el mòbil enmig d\'un pas ple.','problems.p1.tag':'En ple servei',
+      'problems.p2.title':'Missatges de nit i cap de setmana','problems.p2.desc':'La majoria de reserves es demanen fora de l\'horari laboral. L\'endemà ja és massa tard.','problems.p2.tag':'Fora d\'horari',
+      'problems.p3.title':'Errors a les reserves','problems.p3.desc':'Gestionar reserves per xat porta a confusions, dobles reserves i malentesos que es podrien evitar.','problems.p3.tag':'Doble reserva',
+      'problems.p4.title':'Les mateixes preguntes cada dia','problems.p4.desc':'"A quina hora obriu?" "Teniu terrassa?" Respondre-les a mà consumeix temps que no sobra.','problems.p4.tag':'FAQ diàries',
+      'steps.eyebrow':'Com funciona','steps.title':'En marxa en menys de 48 hores','steps.sub':'Sense instal·lacions tècniques. Sense canviar el teu número de WhatsApp.',
+      'steps.s1.title':'Connectem el teu WhatsApp','steps.s1.desc':'Enllacem Dinnerly al teu número de WhatsApp Business actual. El número no canvia — els teus clients no noten cap diferència.',
+      'steps.s2.title':'Tu ens dones la informació','steps.s2.desc':'Comparteix la teva carta, horaris i política de reserves. Nosaltres ho configurem amb el to del teu restaurant.',
+      'steps.s3.title':'Dinnerly gestiona els missatges','steps.s3.desc':'Cada missatge rep una resposta clara i amable en segons, a qualsevol hora del dia o de la nit.',
+      'benefits.eyebrow':'Beneficis','benefits.title':'Més tranquil·litat. Menys feina.',
+      'benefits.b1.title':'Menys interrupcions durant el servei','benefits.b1.desc':'El teu equip treballa sense el telèfon al damunt. Zero distraccions en els moments que més importen.',
+      'benefits.b2.title':'Cap missatge sense resposta','benefits.b2.desc':'Cada client rep una contestació immediata, estiguis obert o no.',
+      'benefits.b3.title':'Reserves sense errors ni confusions','benefits.b3.desc':'Les reserves es prenen de manera clara i consistent, sense malentesos ni dobles reserves.',
+      'benefits.b4.title':'Respon en l\'idioma del client','benefits.b4.desc':'Dinnerly detecta l\'idioma de cada missatge i contesta en el mateix. Anglès, francès, alemany… sense esforç.',
+      'benefits.b5.title':'El teu equip sempre té el control','benefits.b5.desc':'Qualsevol membre pot entrar a la conversa i prendre el relleu quan ho necessiti.',
+      'wa.name':'Restaurant Casa Mia','wa.status':'● En línia','wa.labelClient':'Client',
+      'wa.msg1':'Hola, teniu taula per a 4 persones divendres a la nit?','wa.msg2':'Hola! Sí, tenim disponibilitat divendres. A quina hora us va bé?',
+      'wa.msg3':'Perfecte! A les 20:30 us va bé?','wa.msg4':'Sí, genial. A nom de Martínez, si us plau.','wa.msg5':'Fet. Taula per a 4 divendres a les 20:30, a nom de Martínez. Fins divendres!',
+      'stats.eyebrow':'En números','stats.title':'Fet per als moments que més importen',
+      'stats.s1':'Sempre disponible','stats.s2':'Temps de resposta','stats.s3':'Més reserves confirmades','stats.s4':'Llest per fer servir',
+      'testi.eyebrow':'Testimonis','testi.title':'El que diuen els restaurants',
+      'testi.t1.quote':'"Des que fem servir Dinnerly, no hem perdut cap reserva fora d\'horari. L\'equip ha guanyat molta tranquil·litat durant el servei."','testi.t1.role':'Propietària · El Patio, Sevilla',
+      'testi.t2.quote':'"Abans rebíem 20 missatges durant el pas de nit i responíem a 5. Ara Dinnerly els gestiona tots i ens centrem a la sala."','testi.t2.role':'Cap de sala · Fonda del Mar, Tarragona',
+      'testi.t3.quote':'"El que més ens ha sorprès és que respon en anglès i francès sense problema. Tenim molts turistes i abans era un caos."','testi.t3.role':'Gerent · Sal y Olivo, València',
+      'cta.eyebrow':'Comença ara','cta.title':'Demana la teva demo gratuïta','cta.sub':'Sense compromís. T\'ensenyem en 30 minuts com Dinnerly funcionaria al teu restaurant.',
+      'cta.perk1.title':'Demo personalitzada en 24 hores','cta.perk1.desc':'Preparem una prova amb el nom i les dades del teu restaurant.',
+      'cta.perk2.title':'Sense instal·lacions tècniques','cta.perk2.desc':'Ens encarreguem de tot des del primer dia. No cal que sàpigues res de tecnologia.',
+      'cta.perk3.title':'Sense targeta ni compromís','cta.perk3.desc':'La demo és gratuïta. Només necessitem 30 minuts del teu temps.',
+      'cta.perk4.title':'Les teves dades, protegides','cta.perk4.desc':'La teva informació no es comparteix amb tercers. Complim amb el RGPD.',
+      'form.name':'Nom','form.namePh':'Maria López','form.rest':'Restaurant','form.restPh':'Casa Mia',
+      'form.email':'Email','form.phone':'Telèfon','form.size':'Mida del restaurant',
+      'form.sizeOpt':'Selecciona una opció','form.size1':'Menys de 30 comensals','form.size2':'30 – 80 comensals','form.size3':'Més de 80 comensals',
+      'form.msgLabel':'Quin és el teu problema més gran amb WhatsApp? <span style="text-transform:none;opacity:.7;font-weight:600;">(opcional)</span>',
+      'form.msgPh':'Ex: No donem l\'abast amb els missatges durant el servei del cap de setmana…',
+      'form.submit':'Vull la meva demo gratuïta →','form.note':'Dades protegides. Sense spam. Sense permanència.',
+      'form.successTitle':'Sol·licitud rebuda!','form.successMsg':'Ens posarem en contacte amb tu en menys de 24 hores per preparar la teva demo personalitzada.',
+      'footer.copy':'© 2026 Dinnerly. Tots els drets reservats.','footer.privacy':'Privacitat','footer.terms':'Termes','footer.contact':'Contacte',
+      'doc.title':'Dinnerly — El teu WhatsApp de restaurant, sempre actiu'
+    },
+    en: {
+      'nav.how':'How it works','nav.benefits':'Benefits','nav.reviews':'Reviews','nav.demo':'Request demo',
+      'hero.eyebrow':'<span class="dot"></span> Available 24 hours, 7 days a week',
+      'hero.title':'Your restaurant, always <span class="accent">available</span> on WhatsApp.',
+      'hero.sub':'Dinnerly answers your customers instantly. Reservations, menu and hours — handled naturally, in any language.',
+      'hero.cta':'Request free demo','hero.cta2':'How it works',
+      'hero.chip1':'Table for 4, Friday 8:30 PM ✅','hero.chip2':'Vegetarian menu 🌿',
+      'problems.eyebrow':'The problem',
+      'problems.title':'WhatsApp never stops during service. Your team can\'t keep up.',
+      'problems.sub':'Every unanswered message is a customer booking somewhere else.',
+      'problems.p1.title':'Interruptions during service','problems.p1.desc':'Messages arrive at the worst moments. No one has time to check their phone in the middle of a busy pass.','problems.p1.tag':'Mid-service',
+      'problems.p2.title':'Night and weekend messages','problems.p2.desc':'Most bookings come in outside working hours. By the next day it\'s already too late.','problems.p2.tag':'Off-hours',
+      'problems.p3.title':'Booking errors','problems.p3.desc':'Handling reservations over chat leads to confusion, double-bookings and misunderstandings that could be avoided.','problems.p3.tag':'Double booking',
+      'problems.p4.title':'The same questions every day','problems.p4.desc':'"What time do you open?" "Do you have a terrace?" Answering by hand eats up time you don\'t have.','problems.p4.tag':'Daily FAQ',
+      'steps.eyebrow':'How it works','steps.title':'Up and running in less than 48 hours','steps.sub':'No technical setup. No changing your WhatsApp number.',
+      'steps.s1.title':'We connect your WhatsApp','steps.s1.desc':'We link Dinnerly to your current WhatsApp Business number. The number doesn\'t change — your customers notice no difference.',
+      'steps.s2.title':'You share the info','steps.s2.desc':'Share your menu, hours and reservation policy. We configure it in your restaurant\'s voice.',
+      'steps.s3.title':'Dinnerly handles the messages','steps.s3.desc':'Every message gets a clear, friendly reply in seconds, any time of day or night.',
+      'benefits.eyebrow':'Benefits','benefits.title':'More peace of mind. Less work.',
+      'benefits.b1.title':'Fewer interruptions during service','benefits.b1.desc':'Your team works without the phone on top of them. Zero distractions when it matters most.',
+      'benefits.b2.title':'No message left unanswered','benefits.b2.desc':'Every customer gets an immediate reply, whether you\'re open or not.',
+      'benefits.b3.title':'Bookings without errors or mix-ups','benefits.b3.desc':'Reservations are taken clearly and consistently, with no misunderstandings or double bookings.',
+      'benefits.b4.title':'Replies in the customer\'s language','benefits.b4.desc':'Dinnerly detects each message\'s language and answers in the same one. English, French, German… effortlessly.',
+      'benefits.b5.title':'Your team stays in control','benefits.b5.desc':'Any team member can step into the conversation and take over whenever needed.',
+      'wa.name':'Casa Mia Restaurant','wa.status':'● Online','wa.labelClient':'Customer',
+      'wa.msg1':'Hi, do you have a table for 4 on Friday night?','wa.msg2':'Hi! Yes, we have availability Friday. What time works for you?',
+      'wa.msg3':'Perfect! Does 8:30 PM work?','wa.msg4':'Yes, great. Under the name Martínez, please.','wa.msg5':'Done. Table for 4 on Friday at 8:30 PM, under Martínez. See you Friday!',
+      'stats.eyebrow':'By the numbers','stats.title':'Built for the moments that matter most',
+      'stats.s1':'Always available','stats.s2':'Response time','stats.s3':'More confirmed bookings','stats.s4':'Ready to use',
+      'testi.eyebrow':'Testimonials','testi.title':'What restaurants say',
+      'testi.t1.quote':'"Since using Dinnerly, we haven\'t missed a single out-of-hours booking. The team has gained a lot of peace during service."','testi.t1.role':'Owner · El Patio, Seville',
+      'testi.t2.quote':'"We used to get 20 messages during the night pass and answer 5. Now Dinnerly handles them all and we focus on the floor."','testi.t2.role':'Floor manager · Fonda del Mar, Tarragona',
+      'testi.t3.quote':'"What surprised us most is that it replies in English and French without issues. We have lots of tourists — before it was chaos."','testi.t3.role':'Manager · Sal y Olivo, Valencia',
+      'cta.eyebrow':'Get started','cta.title':'Request your free demo','cta.sub':'No commitment. In 30 minutes we\'ll show you how Dinnerly would work at your restaurant.',
+      'cta.perk1.title':'Personalized demo in 24 hours','cta.perk1.desc':'We set up a test run with your restaurant\'s name and data.',
+      'cta.perk2.title':'No technical setup','cta.perk2.desc':'We take care of everything from day one. No tech knowledge needed.',
+      'cta.perk3.title':'No card, no commitment','cta.perk3.desc':'The demo is free. We just need 30 minutes of your time.',
+      'cta.perk4.title':'Your data, protected','cta.perk4.desc':'Your information is never shared with third parties. GDPR compliant.',
+      'form.name':'Name','form.namePh':'Maria Lopez','form.rest':'Restaurant','form.restPh':'Casa Mia',
+      'form.email':'Email','form.phone':'Phone','form.size':'Restaurant size',
+      'form.sizeOpt':'Select an option','form.size1':'Under 30 seats','form.size2':'30 – 80 seats','form.size3':'More than 80 seats',
+      'form.msgLabel':'What\'s your biggest WhatsApp problem? <span style="text-transform:none;opacity:.7;font-weight:600;">(optional)</span>',
+      'form.msgPh':'E.g.: We can\'t keep up with messages during weekend service…',
+      'form.submit':'I want my free demo →','form.note':'Data protected. No spam. No lock-in.',
+      'form.successTitle':'Request received!','form.successMsg':'We\'ll be in touch within 24 hours to prepare your personalized demo.',
+      'footer.copy':'© 2026 Dinnerly. All rights reserved.','footer.privacy':'Privacy','footer.terms':'Terms','footer.contact':'Contact',
+      'doc.title':'Dinnerly — Your restaurant\'s WhatsApp, always on'
+    }
+  };
+
+  function applyLang(lang) {
+    const dict = I18N[lang] || I18N.es;
+    document.documentElement.lang = lang;
+    if (dict['doc.title']) document.title = dict['doc.title'];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (dict[k] != null) el.textContent = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const k = el.getAttribute('data-i18n-html');
+      if (dict[k] != null) el.innerHTML = dict[k];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const k = el.getAttribute('data-i18n-placeholder');
+      if (dict[k] != null) el.setAttribute('placeholder', dict[k]);
+    });
+    // Toggle active state on buttons
+    document.querySelectorAll('#lang-switch button').forEach(b => {
+      b.classList.toggle('is-active', b.getAttribute('data-lang') === lang);
+    });
+    try { localStorage.setItem('dinnerly.lang', lang); } catch(e){}
+    // Expose current lang for animated chat
+    window.__LANG = lang;
+  }
+
+  // Init language
+  let initialLang = 'es';
+  try { initialLang = localStorage.getItem('dinnerly.lang') || 'es'; } catch(e){}
+  if (!I18N[initialLang]) initialLang = 'es';
+  applyLang(initialLang);
+
+  // Wire up switch
+  document.querySelectorAll('#lang-switch button').forEach(b => {
+    b.addEventListener('click', () => applyLang(b.getAttribute('data-lang')));
+  });
+
+  // WhatsApp chat animation (messages localized at fire time)
+  function getMessages() {
+    const d = I18N[window.__LANG || 'es'];
+    return [
+      { from: 'out', text: d['wa.msg3'] + '<div class="wa-time">20:42 ✓✓</div>' },
+      { from: 'in',  text: d['wa.msg4'] + '<div class="wa-time">20:43</div>' },
+      { from: 'out', text: d['wa.msg5'] + '<div class="wa-time">20:43 ✓✓</div>' },
+    ];
+  }
+  const messages = getMessages();
+  let idx = 0;
+  const area = document.getElementById('chat-area');
+  function addMsg() {
+    if (!area || idx >= messages.length) return;
+    const m = messages[idx];
+    if (m.from === 'out') {
+      const typing = document.createElement('div');
+      typing.className = 'wa-typing-wrap';
+      typing.innerHTML = '<div class="wa-typing"><div class="dt"></div><div class="dt"></div><div class="dt"></div></div>';
+      area.appendChild(typing);
+      area.scrollTop = area.scrollHeight;
+      setTimeout(() => {
+        typing.remove();
+        const el = document.createElement('div');
+        el.className = 'wa-bubble-wrap-out';
+        el.innerHTML = '<div class="wa-label wa-label-r">Dinnerly</div><div class="wa-bubble wa-out">' + m.text + '</div>';
+        area.appendChild(el);
+        area.scrollTop = area.scrollHeight;
+        idx++;
+        setTimeout(addMsg, 2200);
+      }, 1100);
+    } else {
+      const el = document.createElement('div');
+      el.className = 'wa-bubble-wrap-in';
+      el.innerHTML = '<div class="wa-label">Cliente</div><div class="wa-bubble wa-in">' + m.text + '</div>';
+      area.appendChild(el);
+      area.scrollTop = area.scrollHeight;
+      idx++;
+      setTimeout(addMsg, 1800);
+    }
+  }
+  setTimeout(addMsg, 2500);
+
+  // Form submit
+  const form = document.getElementById('contact-form');
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      this.style.display = 'none';
+      document.getElementById('success-msg').classList.add('show');
+    });
+  }
+
+  // Smooth scroll
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', function(e) {
+      const target = document.querySelector(this.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        window.scrollTo({ top: target.offsetTop - 90, behavior: 'smooth' });
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
