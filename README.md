@@ -4,6 +4,13 @@
 
 Customers chat naturally via WhatsApp. The AI waiter handles reservations, answers menu questions, and responds in the customer's language. Each restaurant is a fully isolated tenant with its own persona, menu, and configuration.
 
+<p align="center">
+  <img src="docs/images/landing-laptop.png" width="480">
+  <img src="docs/images/whatsapp-demo.png" width="220">
+</p>
+
+**[Live product page →](https://arnauropero.github.io/restaurant-workflow/)**
+
 ---
 
 ## ✨ Features
